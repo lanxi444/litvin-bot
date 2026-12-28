@@ -256,7 +256,12 @@ async def run_once(bot: Bot, ai_client: AsyncOpenAI, chat_id: int | str) -> None
     await set_chat_title_safely(bot, chat_id, title)
 
     me = await bot.me()
-    logger.info("Бот: @%s (id=%s)", me.username, me.id)
+    logger.info(
+        "Бот: @%s (id=%s), can_read_all_group_messages=%s",
+        me.username,
+        me.id,
+        me.can_read_all_group_messages,
+    )
 
     # Диагностика: видно, что за чат, состоит ли в нём бот и какие у него права.
     try:
