@@ -258,7 +258,19 @@ async def run_once(bot: Bot, ai_client: AsyncOpenAI, chat_id: int | str) -> None
     me = await bot.me()
     logger.info("Бот: @%s (id=%s)", me.username, me.id)
 
-    # Диагностика: видно, состоит ли бот в чате и какие у него права.
+    # Диагностика: видно, что за чат, состоит ли в нём бот и какие у него права.
+    try:
+        chat = await bot.get_chat(chat_id=chat_id)
+        logger.info(
+            "Чат: id=%s, type=%s, title=%r, username=%s",
+            chat.id,
+            chat.type,
+            chat.title,
+            chat.username,
+        )
+    except TelegramAPIError as exc:
+        logger.warning("Не удалось получить информацию о чате %s: %s", chat_id, exc)
+
     try:
         member = await bot.get_chat_member(chat_id=chat_id, user_id=me.id)
         logger.info("Статус бота в чате %s: %s", chat_id, member.status)
@@ -270,6 +282,17 @@ async def run_once(bot: Bot, ai_client: AsyncOpenAI, chat_id: int | str) -> None
             )
     except TelegramAPIError as exc:
         logger.warning("Не удалось проверить статус бота в чате %s: %s", chat_id, exc)
+
+    try:
+        webhook = await bot.get_webhook_info()
+        logger.info(
+            "Webhook: url=%r, pending_update_count=%s, last_error=%r",
+            webhook.url,
+            webhook.pending_update_count,
+            webhook.last_error_message,
+        )
+    except TelegramAPIError as exc:
+        logger.warning("Не удалось проверить webhook: %s", exc)
 
     # Забираем все накопившиеся неподтверждённые обновления (offset не передаём).
     updates = await bot.get_updates(
