@@ -1,0 +1,43 @@
+name: Telegram bot
+
+on:
+  schedule:
+    # GitHub Actions не умеет запускать чаще, чем раз в 5 минут.
+    # Расписание всегда в UTC, но нам это не важно: московское время
+    # бот считает сам через zoneinfo.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Не даём запускам накладываться друг на друга: иначе два процесса
+# одновременно вычитывают одни и те же апдейты и отвечают дважды.
+concurrency:
+  group: telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run bot once
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: python main.py
