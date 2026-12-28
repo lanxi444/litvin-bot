@@ -256,6 +256,20 @@ async def run_once(bot: Bot, ai_client: AsyncOpenAI, chat_id: int | str) -> None
     await set_chat_title_safely(bot, chat_id, title)
 
     me = await bot.me()
+    logger.info("Бот: @%s (id=%s)", me.username, me.id)
+
+    # Диагностика: видно, состоит ли бот в чате и какие у него права.
+    try:
+        member = await bot.get_chat_member(chat_id=chat_id, user_id=me.id)
+        logger.info("Статус бота в чате %s: %s", chat_id, member.status)
+        if member.status == "administrator":
+            logger.info(
+                "Права админа: can_change_info=%s, can_delete_messages=%s",
+                getattr(member, "can_change_info", None),
+                getattr(member, "can_delete_messages", None),
+            )
+    except TelegramAPIError as exc:
+        logger.warning("Не удалось проверить статус бота в чате %s: %s", chat_id, exc)
 
     # Забираем все накопившиеся неподтверждённые обновления (offset не передаём).
     updates = await bot.get_updates(
